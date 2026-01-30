@@ -1,41 +1,42 @@
 const mysql = require('mysql2');
-
 const db = mysql.createConnection({
-    host: 'localhost',
-    port: '3306',
-    user: 'root',
-    password: '',
-    database: 'nodetest'
+    host: '192.168.120.236',
+    port: 3306, user: 'aitl',
+    password: 'aitl@123',
+    database: 'offlinebillberry',
+    connectionLimit: 1,
+    connectTimeout: 500
 });
-
 db.connect((err, result, field) => {
-    if (err) throw Error(`Connection error ${err}`);
-    else console.log(`Connected with id ${db.threadId}`)
+    if (err) throw new Error('Failed to connect with db')
+    else console.log('Connected with thread ID : ', db.threadId);
 })
-
 module.exports = {
     getResults: (sql, params = []) => {
-        return new Promise(async (resolve, reject) => {
+        new Promise((resolve, reject) => {
             db.query(sql, params, (err, result) => {
-                if (err) reject('Error while query execution', err);
-                resolve(result);
-            });
+                if (err) return reject('Error while query execution')
+                resolve(result)
+            })
         })
     },
     insert: (table, data) => {
-        return new Promise(async (resolve, reject) => {
-            db.query(`INSERT INTO ?? SET ?`, [table, data], (err, result) => {
-                if (err) reject(`Error while query execution - ${err}`);
-                resolve(result);
-            });
+        return new Promise((resolve, reject) => {
+            db.query('INSERT INTO ?? SET ?', [table, data], (err, result) => {
+                if (err) return reject('Error while insert')
+                resolve(result)
+            })
         })
     },
-    update: (table, data, condition) => {
-        return new Promise(async (resolve, reject) => {
-            db.query(`UPDATE ?? SET ? WHERE ?`, [table, data, condition], (err, result) => {
-                if (err) reject(`Error while query execution - ${err}`);
-                resolve(result);
-            });
+    update: (table, data, condition = {}) => {
+        return new Promise((resolve, reject) => {
+            const whereKeys = Object.keys(condition);
+            const whereClause = whereKeys.map(key => `${mysql.escapeId(key)} = ?`).join(' AND ');
+            const whereValues = Object.values(condition);
+            db.query(`UPDATE ?? SET ? WHERE ${whereClause}`, [table, data, ...whereValues], (err, result) => {
+                if (err) return reject(err)
+                resolve(result)
+            })
         })
     }
 }
